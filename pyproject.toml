@@ -1,0 +1,18 @@
+[project]
+name = "galaxy-flow-256"
+version = "0.1.0"
+description = "256x256 Conditional Latent Flow Matching for realistic nearby galaxy synthesis conditioned on (M*, SFR, sSFR, b/a)"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "diffusers>=0.43.0",
+    "huggingface-hub>=2.8.0",
+    "matplotlib>=3.9.0",
+    "numpy>=1.26.0",
+    "pandas>=2.2.0",
+    "pillow>=10.0.0",
+    "pyarrow>=17.0.0",
+    "requests>=2.32.0",
+    "safetensors>=0.8.0",
+    "scipy>=1.13.0",
+    "torch>=2.4.0",
+]

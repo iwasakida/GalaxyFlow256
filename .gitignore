@@ -1,0 +1,14 @@
+.venv/
+.env
+.env.*
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+data/
+results/models/
+*.fits
+*.parquet
+*.npz
+*.pt
+*.log
