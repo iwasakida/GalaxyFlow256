@@ -6,18 +6,23 @@
 
 > [**MergerTreeInfoLimit**](https://github.com/iwasakida/MergerTreeInfoLimit) における条件付き Tree-GNN マージャーツリーの銀河画像可視化モジュールとして構築・分離したリポジトリです。
 
-![星質量と星形成率に対する 256x256 条件付き生成銀河グリッド](figures/fig_diffusion_grid_mstar_sfr.png)
+![同一物理量の銀河に対する Optical / JWST-SW / JWST-LW マルチバンド条件付き生成比較](figures/fig_multiband_comparison_256.png)
 
 ---
 
 ## 概要
 
-事前学習済み `stabilityai/sd-vae-ft-mse` の潜在空間（`32×32×4`）上で **Conditional Rectified Flow（Flow Matching）** を学習し、以下の4つの物理量から 256×256 のリアルな銀河画像を生成します。
+事前学習済み `stabilityai/sd-vae-ft-mse` の潜在空間（`32×32×4`）上で **Conditional Rectified Flow（Flow Matching）** を学習し、物理観測量・赤方偏移・望遠鏡／フィルタバンドを条件として 256×256 のリアルな銀河画像を生成します。
 
-- $\log_{10}(M_\star / M_\odot)$：総星質量（MPA-JHU）
-- $\log_{10}(\mathrm{SFR} / M_\odot\,\mathrm{yr}^{-1})$：総星形成率（MPA-JHU）
-- $\log_{10}(\mathrm{sSFR} / \mathrm{yr}^{-1})$：比星形成率
-- $b/a$：見かけの軸比（正面視とエッジオン円盤の混在によるぼやけを防止）
+- 物理量：$\log_{10}(M_\star / M_\odot)$, $\log_{10}(\mathrm{SFR})$, $\log_{10}(\mathrm{sSFR})$, 軸比 $b/a$, 赤方偏移 $z$
+- **バンド／望遠鏡条件（3モード）**：
+  1. `optical_grz`：近傍可視光 SDSS DR17 + Legacy Survey DR10（`g, r, z`）
+  2. `jwst_sw_115_150_277`：**JWST NIRCam 短波長**（`F115W, F150W, F277W`、CEERS DJA v7.2）
+  3. `jwst_lw_150_277_444`：**JWST NIRCam 長波長**（`F150W, F277W, F444W`、CEERS DJA v7.2）
+
+![実JWST CEERS銀河と生成JWST 256x256銀河の直接比較](figures/fig_real_vs_generated_jwst_256.png)
+
+![星質量と星形成率に対する 256x256 条件付き生成銀河グリッド](figures/fig_diffusion_grid_mstar_sfr.png)
 
 ## データセットと前処理パイプライン
 

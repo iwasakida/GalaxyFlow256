@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "256x256 Conditional Latent Flow Matching for realistic nearby galaxy synthesis conditioned on (M*, SFR, sSFR, b/a)"
 requires-python = ">=3.11,<3.14"
 dependencies = [
+    "astropy>=6.1.0",
     "diffusers>=0.43.0",
     "huggingface-hub>=2.8.0",
     "matplotlib>=3.9.0",

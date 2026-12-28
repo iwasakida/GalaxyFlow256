@@ -6,18 +6,27 @@
 
 > Used as the conditional galaxy-image generator for the cosmic merger-tree visualization in [**MergerTreeInfoLimit**](https://github.com/iwasakida/MergerTreeInfoLimit).
 
-![256x256 Conditional Galaxy Generation Grid across Stellar Mass and SFR](figures/fig_diffusion_grid_mstar_sfr.png)
+![Multi-Band Conditioning: Same Physical Galaxy Across Optical & JWST NIRCam Bands](figures/fig_multiband_comparison_256.png)
 
 ---
 
 ## Overview
 
-`GalaxyFlow256` trains a **256×256 Conditional Latent Flow Matching** model (Rectified Flow + SD3 logit-normal timestep sampling + Heun 2nd-order CFG ODE sampler) inside the pretrained `stabilityai/sd-vae-ft-mse` latent space (`32×32×4`) conditioned on four galaxy physical observables:
+`GalaxyFlow256` trains a **256×256 Multi-Band Conditional Latent Flow Matching** model (Rectified Flow + SD3 logit-normal timestep sampling + Heun 2nd-order CFG ODE sampler) inside the pretrained `stabilityai/sd-vae-ft-mse` latent space (`32×32×4`) conditioned on **physical observables, redshift, and telescope/filter band palette**:
 
-- $\log_{10}(M_\star / M_\odot)$ — Stellar mass (MPA-JHU total)
-- $\log_{10}(\mathrm{SFR} / M_\odot\,\mathrm{yr}^{-1})$ — Total star formation rate (MPA-JHU)
+- $\log_{10}(M_\star / M_\odot)$ — Stellar mass
+- $\log_{10}(\mathrm{SFR} / M_\odot\,\mathrm{yr}^{-1})$ — Total star formation rate
 - $\log_{10}(\mathrm{sSFR} / \mathrm{yr}^{-1})$ — Specific star formation rate
-- $b/a$ — Projected minor-to-major axis ratio (prevents face-on / edge-on morphological averaging)
+- $b/a$ — Projected minor-to-major axis ratio
+- $z$ — Redshift ($z \in [0.001, 3.5]$)
+- **Band / Survey Mode** (3-way one-hot):
+  1. `optical_grz`: Ultra-nearby Optical SDSS DR17 + Legacy Survey DR10 (`g, r, z`)
+  2. `jwst_sw_115_150_277`: **JWST NIRCam Short-Wave** (`F115W, F150W, F277W`) from CEERS (DJA v7.2)
+  3. `jwst_lw_150_277_444`: **JWST NIRCam Long-Wave** (`F150W, F277W, F444W`) from CEERS (DJA v7.2)
+
+![Real JWST CEERS vs Generated JWST 256x256 galaxies](figures/fig_real_vs_generated_jwst_256.png)
+
+![256x256 Conditional Galaxy Generation Grid across Stellar Mass and SFR](figures/fig_diffusion_grid_mstar_sfr.png)
 
 ## Dataset & Preprocessing Pipeline
 
@@ -59,4 +68,6 @@ uv run python scripts/03_sample_galaxies.py --log-mstar 10.6 --log-sfr 0.5 --ba 
 | [`scripts/01_fetch_sdss_nearby_dr10.py`](scripts/01_fetch_sdss_nearby_dr10.py) | SDSS DR17 query + Legacy Survey DR10/DR9 cutout fetch, tight framing, & star-removal preprocessing |
 | [`scripts/02_train_latent_flow_256.py`](scripts/02_train_latent_flow_256.py) | Color/size QC, FP16 SD-VAE pre-encoding, BF16 Latent Flow training, & real-vs-generated evaluation |
 | [`scripts/03_sample_galaxies.py`](scripts/03_sample_galaxies.py) | Standalone CLI for sampling 256×256 galaxies from arbitrary `(log M*, log SFR, b/a)` |
-| [`figures/`](figures/) | Verification plots: `fig_real_vs_generated_256.png`, `fig_diffusion_grid_mstar_sfr.png/.pdf`, `preview_real_sdss_nearby_256.png` |
+| [`scripts/04_fetch_jwst_ceers.py`](scripts/04_fetch_jwst_ceers.py) | DAWN JWST Archive (DJA v7.2) CEERS 4-band NIRCam mosaic fetch & dual-palette (SW/LW) 256×256 cutout pipeline |
+| [`scripts/05_train_multiband_flow_256.py`](scripts/05_train_multiband_flow_256.py) | Unified 8D Optical + JWST SW + JWST LW Latent Flow Matching trainer & multi-band verification |
+| [`figures/`](figures/) | Verification plots: `fig_multiband_comparison_256.png`, `fig_real_vs_generated_jwst_256.png`, `fig_real_vs_generated_256.png`, `fig_diffusion_grid_mstar_sfr.png/.pdf` |
