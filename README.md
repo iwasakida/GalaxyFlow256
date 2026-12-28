@@ -26,6 +26,12 @@
 
 ![Real JWST CEERS vs Generated JWST 256x256 galaxies](figures/fig_real_vs_generated_jwst_256.png)
 
+### JWST NIRCam Multi-Band Findings & Discussion
+
+- **Cross-Band Translation (`fig_multiband_comparison_256.png`)**: Conditioning on `[log M*, log SFR, log sSFR, b/a, z, band_mode]` with a fixed latent seed cleanly translates the same physical galaxy between crisp local Optical spirals (`g, r, z`), JWST Short-Wave (`F115W/F150W/F277W`, tracing rest-frame UV/optical star-forming clumps), and JWST Long-Wave (`F150W/F277W/F444W`, tracing the smooth stellar-mass backbone and dusty cores).
+- **Redshift Fidelity vs. Surface-Brightness Noise (`fig_real_vs_generated_jwst_256.png`)**: Across $z \approx 0.5\text{--}1.3$, generated JWST galaxies match real CEERS NIRCam galaxies in morphology, bar/spiral structure, and color. At higher redshifts ($z \gtrsim 1.8$), the model faithfully reproduces both compact/clumpy high-$z$ morphologies and the real CEERS low-surface-brightness background pixel noise.
+- **Practical Takeaway for Visualization**: For clean, poster-grade merger-tree illustrations (as used in `MergerTreeInfoLimit`), the ultra-nearby Optical SDSS+DR10 mode ($R_e \ge 7.5''$) provides higher signal-to-noise spiral contrast without high-$z$ sky-noise speckle, whereas the JWST NIRCam modes are ideal for studying survey/band domain shifts and realistic high-$z$ appearance.
+
 ![256x256 Conditional Galaxy Generation Grid across Stellar Mass and SFR](figures/fig_diffusion_grid_mstar_sfr.png)
 
 ## Dataset & Preprocessing Pipeline
