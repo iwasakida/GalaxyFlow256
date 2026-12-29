@@ -10,18 +10,23 @@
 
 ---
 
-## Overview
+## Two Published Model Patterns & Honest Current Status
 
-`GalaxyFlow256` trains a **256×256 Conditional Latent Flow Matching** model (`stabilityai/sd-vae-ft-mse` + **23.1M-param `LatentUNet32`**, `base_dim=128`, Heun 2nd-order CFG ODE sampler):
+`GalaxyFlow256` provides **two model variants** trained with 256×256 Conditional Latent Flow Matching (`stabilityai/sd-vae-ft-mse` + **23.1M-param `LatentUNet32`**, `base_dim=128`, Heun 2nd-order CFG ODE sampler):
 
-- **Primary Model — Dedicated Optical-Only (`galaxy_flow_256_optical.pt`, 23.1M params)** ([`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)):
-  - Dedicates 100% of the 23.1M-parameter U-Net exclusively to **4,509 crisp nearby Optical galaxies** (SDSS DR17 + Legacy DR10/DR9 + MaNGA DR17, **19,212 views**) conditioned on 4D `[log M*, log SFR, log sSFR, b/a]` for maximum spiral-arm, bar, and dust-lane fidelity.
-- **Experimental Extension — Multi-Band Optical + JWST (`galaxy_flow_256_multiband.pt`)** ([`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)):
-  - Adds redshift $z$ and 3-way band conditioning (`Optical g,r,z` / `JWST NIRCam SW F115W-150W-277W` / `JWST NIRCam LW F150W-277W-444W`) across 4 JWST deep fields (CEERS, GOODS-S, PRIMER-COSMOS, PRIMER-UDS).
+| Pattern | Checkpoint / Script | Conditioning | Training Data | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Optical-Only (Recommended)** | `galaxy_flow_256_optical.pt` ([`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)) | 4D `[log M*, log SFR, log sSFR, b/a]` | 4,509 crisp nearby Optical galaxies (SDSS DR17 + MaNGA DR17, **19,212 views**) | **Production-ready** — crisp grand-design spirals, barred disks, dust lanes, and ellipticals |
+| **2. Multi-Band Optical + JWST (Experimental)** | `galaxy_flow_256_multiband.pt` ([`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)) | 8D `[log M*, log SFR, log sSFR, b/a, z, Optical, JWST-SW, JWST-LW]` | 4,509 Optical + 1,735 4-field JWST NIRCam galaxies (CEERS, GOODS-S, PRIMER-COSMOS, PRIMER-UDS, **42,964 views**) | **Early PoC / Work in Progress** — band-switching works qualitatively, but non-Optical (JWST) visual fidelity is still far behind Optical |
+
+### Pattern 1: Dedicated Optical-Only Model (SDSS DR17 + MaNGA DR17)
 
 ![Real vs Generated 256x256 Optical galaxies at identical physical observables](figures/fig_real_vs_generated_256.png)
 
-### JWST NIRCam Multi-Band Extension & Discussion
+### Pattern 2: Multi-Band Optical + JWST NIRCam Extension (Experimental / WIP)
+
+> [!NOTE]
+> **Honest Assessment (Non-Optical / JWST Limitations):** While the Optical-only model produces sharp, realistic nearby galaxies, **the non-Optical (JWST NIRCam SW/LW) modes are still far from complete**. Compared to Optical spirals, generated JWST galaxies currently appear noticeably softer/rounder, occasionally exhibit small bright-core color saturation artifacts (e.g., bright LW nuclei), and suffer from a disjoint redshift domain (Optical $z \approx 0.02$ vs. JWST $z \ge 0.12$) as well as upsampling blur from compact 40–80 px high-$z$ JWST cutouts. Improving non-Optical fidelity (e.g., restricting JWST training to large angular-size $z < 1.2$ galaxies + perceptual/LPIPS refinement) remains future work.
 
 ![Multi-Band Conditioning: Same Physical Galaxy Across Optical & JWST NIRCam Bands](figures/fig_multiband_comparison_256.png)
 

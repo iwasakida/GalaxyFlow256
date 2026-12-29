@@ -10,18 +10,23 @@
 
 ---
 
-## 概要
+## 公開している2パターンのモデルと現状の評価
 
-事前学習済み `stabilityai/sd-vae-ft-mse` の潜在空間（`32×32×4`）上で **23.1M パラメータ `LatentUNet32`（`base_dim=128`）** による Conditional Rectified Flow（Flow Matching）を学習し、物理観測量から 256×256 のリアルな銀河画像を生成します。
+`GalaxyFlow256` では、事前学習済み `stabilityai/sd-vae-ft-mse` の潜在空間（`32×32×4`）上で **23.1M パラメータ `LatentUNet32`（`base_dim=128`）** を学習した **2パターンのモデル** を公開しています。
 
-- **主力モデル：可視光 Optical 専用（`galaxy_flow_256_optical.pt`、23.1M）**（[`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)）:
-  - 23.1M パラメータの表現力を **近傍可視光 4,509 銀河（SDSS DR17 + MaNGA DR17、19,212 ビュー）** に100%集中させ、4次元条件 `[log M*, log SFR, log sSFR, b/a]` からグランドデザイン渦巻・棒渦巻・ダストレーン・楕円銀河を高精細に生成します。
-- **拡張実験：Optical＋JWST マルチバンド版（`galaxy_flow_256_multiband.pt`）**（[`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)）:
-  - 赤方偏移 $z$ とバンド条件（Optical / JWST-SW / JWST-LW）を追加し、4大ディープフィールド（CEERS・GOODS-S・PRIMER-COSMOS・PRIMER-UDS）の JWST 画像とのクロスバンド変換を検証しています。
+| パターン | モデル / スクリプト | 条件ベクトル | 学習データ | 現状の完成度 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Optical 専用モデル（推奨）** | `galaxy_flow_256_optical.pt`（[`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)） | 4次元 `[log M*, log SFR, log sSFR, b/a]` | 近傍可視光 4,509 銀河（SDSS DR17 + MaNGA DR17、**19,212 ビュー**） | **実用レベル** — 渦巻腕・棒構造・ダストレーン・楕円銀河を高精細に生成 |
+| **2. Optical＋JWST マルチバンド版（実験段階）** | `galaxy_flow_256_multiband.pt`（[`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)） | 8次元 `[log M*, log SFR, log sSFR, b/a, z, Optical, JWST-SW, JWST-LW]` | Optical 4,509 銀河 ＋ 4フィールド JWST 1,735 銀河（**42,964 ビュー**） | **実験段階（WIP）** — バンド切替の概念実証は確認できたが、**Optical 以外の精度はまだまだ課題あり** |
+
+### パターン 1：可視光 Optical 専用モデル（SDSS DR17 + MaNGA DR17）
 
 ![同一物理量における実SDSS+DR10銀河と256x256 Optical専用生成銀河の直接比較](figures/fig_real_vs_generated_256.png)
 
-### JWST NIRCam マルチバンド拡張実験
+### パターン 2：Optical＋JWST NIRCam マルチバンド拡張（実験段階・課題あり）
+
+> [!NOTE]
+> **現状の率直な評価（Optical 以外の限界）**: Optical 専用モデルはかなり鮮明な近傍銀河を生成できている一方、**JWST（Optical 以外）の生成精度はまだまだ発展途上です**。Optical に比べて JWST-SW / JWST-LW の出力は全体的に丸くぼやけやすく、明るい銀河核での色飽和アーチファクトが残るケースがあります。主な要因は、高赤方偏移 JWST 銀河の元モザイク上の見かけサイズ（40〜80 px 程度）からの 256×256 拡大ボケと、Optical（$z \approx 0.02$）と JWST（$z \ge 0.12$）の赤方偏移ドメイン分断にあり、JWST 側の本格高精度化（大視半径 $z < 1.2$ 天体への厳選や Perceptual/LPIPS 損失の導入など）は今後の課題です。
 
 ![同一物理量の銀河に対する Optical / JWST-SW / JWST-LW マルチバンド条件付き生成比較](figures/fig_multiband_comparison_256.png)
 
