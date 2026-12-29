@@ -34,13 +34,16 @@
 
 ![256x256 Conditional Galaxy Generation Grid across Stellar Mass and SFR](figures/fig_diffusion_grid_mstar_sfr.png)
 
-## Dataset & Preprocessing Pipeline
+## Dataset & Preprocessing Pipeline (v2 — 42,964 Clean Views)
 
-1. **Ultra-nearby SDSS DR17 catalog** ([`scripts/01_fetch_sdss_nearby_dr10.py`](scripts/01_fetch_sdss_nearby_dr10.py)): Queries SDSS DR17 (`SpecObj` × `galSpecExtra` × `PhotoObj`) for nearby, large-angular-size galaxies ($0.001 \le z \le 0.045$, $7.5'' \le R_{50,r} \le 120''$) with exact MPA-JHU total $(M_\star, \mathrm{SFR})$ and $b/a$.
-2. **Legacy Survey DR10 / DR9 256×256 cutouts & cleaning**:
-   - Tightly framed to $\mathrm{FOV} \approx 4.6\,R_{50}$ so spiral arms and dust lanes occupy ~75–80% of the 256×256 image (~24×24 latent pixels).
-   - Sky-floor subtraction + connected-component central-galaxy isolation to remove stray foreground stars and distant background galaxies.
-   - Automatic filtering of saturated foreground-star artifacts and missing-band (purple) DR10 tiles, yielding **2,502 color-verified, crisp nearby galaxies** (oversampled to **11,184 views** with 8-fold dihedral symmetry for $R_e \ge 10.5''$ and 4-fold for $7.5'' \le R_e < 10.5''$).
+1. **Optical (`4,509` crisp nearby galaxies → `19,212` views)**:
+   - **2,502** ultra-nearby SDSS DR17 + Legacy Survey DR10/DR9 galaxies ($R_{50,r} \ge 7.5''$, MPA-JHU total $M_\star$, SFR, $b/a$) + **2,007** tightly-framed nearby MaNGA DR17 + DR9 galaxies ($R_e \ge 6.8''$, quantile-aligned to MPA-JHU total SFR).
+   - Tightly framed to $\mathrm{FOV} \approx 4.6\,R_{50}$ (~24×24 SD-VAE latent pixels), sky-subtracted, connected-component star-cleaned, and color-verified.
+2. **JWST NIRCam 4-Field Deep Survey (`1,735` ultra-clean SNR ≥ 30 galaxies × 2 palettes → `23,752` views)** ([`scripts/06_fetch_jwst_multifield.py`](scripts/06_fetch_jwst_multifield.py)):
+   - Extracted across **4 independent DJA v7 deep fields**: **CEERS** (497), **GOODS-South / JADES** (507), **PRIMER-COSMOS-East** (371), and **PRIMER-UDS-North** (360), spanning $z = 0.12\text{--}3.2$.
+   - Strict `SNR >= 30` across all 4 NIRCam bands (`F115W, F150W, F277W, F444W`), physical-flux NASA/STScI Lupton asinh RGB stretch, saturated foreground-star rejection, and outer-sky noise suppression (eliminating high-$z$ RGB sky-confetti noise).
+3. **Model Architecture (`v2`, 23.1M params)** ([`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)):
+   - Upgraded `LatentUNet32(base_dim=128)` (`128 → 256 → 512`, Self-Attention at `16×16` and `8×8`, 8D FiLM conditioning), trained for 20,130 steps with linear warmup + cosine LR + EMA `0.998` (velocity MSE loss reduced from `0.5802` in v1 to **`0.4854`**).
 
 ![Real vs Generated 256x256 galaxies at identical physical observables](figures/fig_real_vs_generated_256.png)
 
@@ -75,5 +78,7 @@ uv run python scripts/03_sample_galaxies.py --log-mstar 10.6 --log-sfr 0.5 --ba 
 | [`scripts/02_train_latent_flow_256.py`](scripts/02_train_latent_flow_256.py) | Color/size QC, FP16 SD-VAE pre-encoding, BF16 Latent Flow training, & real-vs-generated evaluation |
 | [`scripts/03_sample_galaxies.py`](scripts/03_sample_galaxies.py) | Standalone CLI for sampling 256×256 galaxies from arbitrary `(log M*, log SFR, b/a)` |
 | [`scripts/04_fetch_jwst_ceers.py`](scripts/04_fetch_jwst_ceers.py) | DAWN JWST Archive (DJA v7.2) CEERS 4-band NIRCam mosaic fetch & dual-palette (SW/LW) 256×256 cutout pipeline |
-| [`scripts/05_train_multiband_flow_256.py`](scripts/05_train_multiband_flow_256.py) | Unified 8D Optical + JWST SW + JWST LW Latent Flow Matching trainer & multi-band verification |
+| [`scripts/05_train_multiband_flow_256.py`](scripts/05_train_multiband_flow_256.py) | v1 13M-param Optical + CEERS multi-band Latent Flow trainer |
+| [`scripts/06_fetch_jwst_multifield.py`](scripts/06_fetch_jwst_multifield.py) | 4-field JWST NIRCam (CEERS + GOODS-S + PRIMER-COSMOS + PRIMER-UDS) high-SNR (≥30) extractor |
+| [`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py) | **v2 23.1M-param** (`base_dim=128`) trainer on 42,964 Optical + 4-field JWST views |
 | [`figures/`](figures/) | Verification plots: `fig_multiband_comparison_256.png`, `fig_real_vs_generated_jwst_256.png`, `fig_real_vs_generated_256.png`, `fig_diffusion_grid_mstar_sfr.png/.pdf` |

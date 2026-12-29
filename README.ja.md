@@ -30,13 +30,14 @@
 
 ![星質量と星形成率に対する 256x256 条件付き生成銀河グリッド](figures/fig_diffusion_grid_mstar_sfr.png)
 
-## データセットと前処理パイプライン
+## データセットと前処理パイプライン（v2：計 42,964 クリーンビュー）
 
-1. **超近傍 SDSS DR17 カタログ抽出**（[`scripts/01_fetch_sdss_nearby_dr10.py`](scripts/01_fetch_sdss_nearby_dr10.py)）：$0.001 \le z \le 0.045$・視半径 $7.5'' \le R_{50,r} \le 120''$ の大視半径近傍銀河を抽出し、MPA-JHU の正確な $(M_\star, \mathrm{SFR})$ と軸比 $b/a$ を紐付け。
-2. **Legacy Survey DR10 / DR9 256×256 カットアウト取得と前処理**：
-   - 視野角 $\mathrm{FOV} \approx 4.6\,R_{50}$ のタイト・トリミングにより、渦巻腕やダストレーンが 256×256 画像の 75–80%（潜在空間で 24×24 ピクセル）を占めるよう最適化。
-   - 背景スカイ減算＋連結成分マスクにより、周辺の前景色星や無関係な背景銀河を除去。
-   - 飽和星やバンド欠損（紫色タイル）を自動除外した **2,502 天体**（$R_e \ge 10.5''$ は 8 ビュー、それ以外は 4 ビューの計 **11,184 ビュー**）で学習。
+1. **可視光 Optical（4,509 近傍銀河 → 19,212 ビュー）**：
+   - 超近傍 SDSS DR17 + Legacy Survey DR10/DR9 の **2,502 銀河**（$R_{50,r} \ge 7.5''$）に、タイト・トリミング済み近傍 MaNGA DR17 + DR9 の **2,007 銀河**（$R_e \ge 6.8''$、MPA-JHU 総SFRスケールへ整合）を統合。
+2. **JWST NIRCam 4大ディープフィールド（SNR ≥ 30 の 1,735 銀河 × 2パレット → 23,752 ビュー）**（[`scripts/06_fetch_jwst_multifield.py`](scripts/06_fetch_jwst_multifield.py)）：
+   - **CEERS**（497）・**GOODS-S / JADES**（507）・**PRIMER-COSMOS**（371）・**PRIMER-UDS**（360）の4領域から、4バンドすべてで `SNR >= 30`・背景色ノイズ厳格除外・飽和前景星除去を満たす超クリーン銀河のみを抽出。
+3. **モデル大型化と追加学習（v2：23.1M パラメータ）**（[`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)）：
+   - `LatentUNet32(base_dim=128)`（`128→256→512`）へ拡張し、線形ウォームアップ＋コサイン学習率減衰＋EMA `0.998` で 20,130 ステップ学習（loss は v1 の `0.5802` から **`0.4854`** へ大幅改善し、$z \sim 2$ 帯まで背景ノイズの少ない鮮明な JWST 生成を実現）。
 
 ![同一物理量における実SDSS+DR10銀河と256x256生成銀河の直接比較](figures/fig_real_vs_generated_256.png)
 
