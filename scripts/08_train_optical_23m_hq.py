@@ -160,10 +160,26 @@ def save_optical_verification(
     ba = sdss_df["ba"].to_numpy()
     re = sdss_df["re_arcsec"].to_numpy()
 
-    picked = [
-        int(np.argmin(((lm - tm) / 0.30) ** 2 + ((lsfr - ts) / 0.40) ** 2 + ((ba - tb) / 0.14) ** 2 - 0.04 * np.clip(re, 7.5, 25.0)))
-        for tm, ts, tb, _ in targets
-    ]
+    # Filter out SDSS petroR50_r measurement outliers (tiny zoomed-out dots) for fair Real vs Gen comparison
+    valid_real = []
+    for i in range(len(sdss_df)):
+        if re[i] > 16.0:
+            continue
+        im_tmp = np.asarray(Image.open(SDSS_IMG_DIR / f"{sdss_df.at[i,'objid']}.png").convert("RGB"), dtype=np.float32) / 255.0
+        lum_tmp = 0.299 * im_tmp[:, :, 0] + 0.587 * im_tmp[:, :, 1] + 0.114 * im_tmp[:, :, 2]
+        fill = float(np.mean(lum_tmp > 0.10))
+        if 0.16 <= fill <= 0.78:
+            valid_real.append(i)
+    valid_real = np.array(valid_real, dtype=int)
+
+    picked = []
+    for tm, ts, tb, _ in targets:
+        d = (
+            ((lm[valid_real] - tm) / 0.25) ** 2
+            + ((lsfr[valid_real] - ts) / 0.35) ** 2
+            + ((ba[valid_real] - tb) / 0.12) ** 2
+        )
+        picked.append(int(valid_real[int(np.argmin(d))]))
     c_sel = np.stack([lm[picked], lsfr[picked], lssfr[picked], ba[picked]], axis=1).astype(np.float32)
     c_rep = (np.repeat(c_sel, 3, axis=0) - cond_mean) / cond_std
     z_gen = ema_model.sample_latents(torch.tensor(c_rep, device=device), n_steps=60, cfg_scale=2.3, seed=123)
@@ -213,9 +229,19 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=40)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--lr", type=float, default=1.6e-4)
+    parser.add_argument("--eval-only", action="store_true")
     args = parser.parse_args()
 
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    if args.eval_only:
+        sdss_df = pd.read_parquet(SDSS_PQ)
+        ck = torch.load(OUT_CKPT, map_location=device, weights_only=False)
+        ema_model = LatentFlowMatching256(LatentUNet32(latent_ch=4, cond_in_dim=4, base_dim=int(ck["base_dim"]))).to(device)
+        ema_model.load_state_dict(ck["ema_state"])
+        ema_model.eval()
+        vae_dec = AutoencoderKL.from_pretrained("stabilityai/sd-vae-ft-mse").to(device).eval()
+        save_optical_verification(ema_model, vae_dec, ck["cond_mean"], ck["cond_std"], sdss_df, device)
+        return
     latents_f16, cond_raw, sdss_df = load_optical_4d()
     cond_mean = cond_raw.mean(axis=0)
     cond_std = np.maximum(cond_raw.std(axis=0), 1e-4)
