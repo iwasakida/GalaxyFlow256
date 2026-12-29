@@ -6,23 +6,24 @@
 
 > Used as the conditional galaxy-image generator for the cosmic merger-tree visualization in [**MergerTreeInfoLimit**](https://github.com/iwasakida/MergerTreeInfoLimit).
 
-![Multi-Band Conditioning: Same Physical Galaxy Across Optical & JWST NIRCam Bands](figures/fig_multiband_comparison_256.png)
+![256x256 Optical-Only Conditional Galaxy Generation Grid across Stellar Mass and SFR](figures/fig_diffusion_grid_mstar_sfr.png)
 
 ---
 
 ## Overview
 
-`GalaxyFlow256` trains a **256×256 Multi-Band Conditional Latent Flow Matching** model (Rectified Flow + SD3 logit-normal timestep sampling + Heun 2nd-order CFG ODE sampler) inside the pretrained `stabilityai/sd-vae-ft-mse` latent space (`32×32×4`) conditioned on **physical observables, redshift, and telescope/filter band palette**:
+`GalaxyFlow256` trains a **256×256 Conditional Latent Flow Matching** model (`stabilityai/sd-vae-ft-mse` + **23.1M-param `LatentUNet32`**, `base_dim=128`, Heun 2nd-order CFG ODE sampler):
 
-- $\log_{10}(M_\star / M_\odot)$ — Stellar mass
-- $\log_{10}(\mathrm{SFR} / M_\odot\,\mathrm{yr}^{-1})$ — Total star formation rate
-- $\log_{10}(\mathrm{sSFR} / \mathrm{yr}^{-1})$ — Specific star formation rate
-- $b/a$ — Projected minor-to-major axis ratio
-- $z$ — Redshift ($z \in [0.001, 3.5]$)
-- **Band / Survey Mode** (3-way one-hot):
-  1. `optical_grz`: Ultra-nearby Optical SDSS DR17 + Legacy Survey DR10 (`g, r, z`)
-  2. `jwst_sw_115_150_277`: **JWST NIRCam Short-Wave** (`F115W, F150W, F277W`) from CEERS (DJA v7.2)
-  3. `jwst_lw_150_277_444`: **JWST NIRCam Long-Wave** (`F150W, F277W, F444W`) from CEERS (DJA v7.2)
+- **Primary Model — Dedicated Optical-Only (`galaxy_flow_256_optical.pt`, 23.1M params)** ([`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)):
+  - Dedicates 100% of the 23.1M-parameter U-Net exclusively to **4,509 crisp nearby Optical galaxies** (SDSS DR17 + Legacy DR10/DR9 + MaNGA DR17, **19,212 views**) conditioned on 4D `[log M*, log SFR, log sSFR, b/a]` for maximum spiral-arm, bar, and dust-lane fidelity.
+- **Experimental Extension — Multi-Band Optical + JWST (`galaxy_flow_256_multiband.pt`)** ([`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)):
+  - Adds redshift $z$ and 3-way band conditioning (`Optical g,r,z` / `JWST NIRCam SW F115W-150W-277W` / `JWST NIRCam LW F150W-277W-444W`) across 4 JWST deep fields (CEERS, GOODS-S, PRIMER-COSMOS, PRIMER-UDS).
+
+![Real vs Generated 256x256 Optical galaxies at identical physical observables](figures/fig_real_vs_generated_256.png)
+
+### JWST NIRCam Multi-Band Extension & Discussion
+
+![Multi-Band Conditioning: Same Physical Galaxy Across Optical & JWST NIRCam Bands](figures/fig_multiband_comparison_256.png)
 
 ![Real JWST CEERS vs Generated JWST 256x256 galaxies](figures/fig_real_vs_generated_jwst_256.png)
 
@@ -80,5 +81,6 @@ uv run python scripts/03_sample_galaxies.py --log-mstar 10.6 --log-sfr 0.5 --ba 
 | [`scripts/04_fetch_jwst_ceers.py`](scripts/04_fetch_jwst_ceers.py) | DAWN JWST Archive (DJA v7.2) CEERS 4-band NIRCam mosaic fetch & dual-palette (SW/LW) 256×256 cutout pipeline |
 | [`scripts/05_train_multiband_flow_256.py`](scripts/05_train_multiband_flow_256.py) | v1 13M-param Optical + CEERS multi-band Latent Flow trainer |
 | [`scripts/06_fetch_jwst_multifield.py`](scripts/06_fetch_jwst_multifield.py) | 4-field JWST NIRCam (CEERS + GOODS-S + PRIMER-COSMOS + PRIMER-UDS) high-SNR (≥30) extractor |
-| [`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py) | **v2 23.1M-param** (`base_dim=128`) trainer on 42,964 Optical + 4-field JWST views |
+| [`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py) | 23.1M-param multi-band (Optical + 4-field JWST) trainer (42,964 views) |
+| [`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py) | **Primary 23.1M-param Optical-only trainer** (4,509 galaxies, 19,212 views, 4D conditioning) |
 | [`figures/`](figures/) | Verification plots: `fig_multiband_comparison_256.png`, `fig_real_vs_generated_jwst_256.png`, `fig_real_vs_generated_256.png`, `fig_diffusion_grid_mstar_sfr.png/.pdf` |

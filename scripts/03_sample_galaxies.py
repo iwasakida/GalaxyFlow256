@@ -21,7 +21,7 @@ from src.latent_flow_256 import LatentFlowMatching256, LatentUNet32, VAE_SCALE
 @torch.no_grad()
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate 256x256 galaxy images from (log M*, log SFR, b/a).")
-    parser.add_argument("--ckpt", type=Path, default=ROOT / "results/models/latent_flow_256_nearby.pt")
+    parser.add_argument("--ckpt", type=Path, default=ROOT / "results/models/galaxy_flow_256_optical.pt")
     parser.add_argument("--log-mstar", type=float, default=10.6, help="log10(M* / Msun)")
     parser.add_argument("--log-sfr", type=float, default=0.5, help="log10(SFR / (Msun/yr))")
     parser.add_argument("--ba", type=float, default=0.82, help="Axis ratio b/a in [0.15, 1.0]")

@@ -6,19 +6,24 @@
 
 > [**MergerTreeInfoLimit**](https://github.com/iwasakida/MergerTreeInfoLimit) における条件付き Tree-GNN マージャーツリーの銀河画像可視化モジュールとして構築・分離したリポジトリです。
 
-![同一物理量の銀河に対する Optical / JWST-SW / JWST-LW マルチバンド条件付き生成比較](figures/fig_multiband_comparison_256.png)
+![星質量と星形成率に対する 256x256 Optical専用 23.1M 条件付き生成銀河グリッド](figures/fig_diffusion_grid_mstar_sfr.png)
 
 ---
 
 ## 概要
 
-事前学習済み `stabilityai/sd-vae-ft-mse` の潜在空間（`32×32×4`）上で **Conditional Rectified Flow（Flow Matching）** を学習し、物理観測量・赤方偏移・望遠鏡／フィルタバンドを条件として 256×256 のリアルな銀河画像を生成します。
+事前学習済み `stabilityai/sd-vae-ft-mse` の潜在空間（`32×32×4`）上で **23.1M パラメータ `LatentUNet32`（`base_dim=128`）** による Conditional Rectified Flow（Flow Matching）を学習し、物理観測量から 256×256 のリアルな銀河画像を生成します。
 
-- 物理量：$\log_{10}(M_\star / M_\odot)$, $\log_{10}(\mathrm{SFR})$, $\log_{10}(\mathrm{sSFR})$, 軸比 $b/a$, 赤方偏移 $z$
-- **バンド／望遠鏡条件（3モード）**：
-  1. `optical_grz`：近傍可視光 SDSS DR17 + Legacy Survey DR10（`g, r, z`）
-  2. `jwst_sw_115_150_277`：**JWST NIRCam 短波長**（`F115W, F150W, F277W`、CEERS DJA v7.2）
-  3. `jwst_lw_150_277_444`：**JWST NIRCam 長波長**（`F150W, F277W, F444W`、CEERS DJA v7.2）
+- **主力モデル：可視光 Optical 専用（`galaxy_flow_256_optical.pt`、23.1M）**（[`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)）:
+  - 23.1M パラメータの表現力を **近傍可視光 4,509 銀河（SDSS DR17 + MaNGA DR17、19,212 ビュー）** に100%集中させ、4次元条件 `[log M*, log SFR, log sSFR, b/a]` からグランドデザイン渦巻・棒渦巻・ダストレーン・楕円銀河を高精細に生成します。
+- **拡張実験：Optical＋JWST マルチバンド版（`galaxy_flow_256_multiband.pt`）**（[`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)）:
+  - 赤方偏移 $z$ とバンド条件（Optical / JWST-SW / JWST-LW）を追加し、4大ディープフィールド（CEERS・GOODS-S・PRIMER-COSMOS・PRIMER-UDS）の JWST 画像とのクロスバンド変換を検証しています。
+
+![同一物理量における実SDSS+DR10銀河と256x256 Optical専用生成銀河の直接比較](figures/fig_real_vs_generated_256.png)
+
+### JWST NIRCam マルチバンド拡張実験
+
+![同一物理量の銀河に対する Optical / JWST-SW / JWST-LW マルチバンド条件付き生成比較](figures/fig_multiband_comparison_256.png)
 
 ![実JWST CEERS銀河と生成JWST 256x256銀河の直接比較](figures/fig_real_vs_generated_jwst_256.png)
 
