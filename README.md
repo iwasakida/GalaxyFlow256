@@ -6,22 +6,23 @@
 
 > Used as the conditional galaxy-image generator for the cosmic merger-tree visualization in [**MergerTreeInfoLimit**](https://github.com/iwasakida/MergerTreeInfoLimit).
 
-![256x256 Optical-Only Conditional Galaxy Generation Grid across Stellar Mass and SFR](figures/fig_diffusion_grid_mstar_sfr.png)
+![Zero-VAE 256x256 Pixel-Space Conditional Galaxy Generation Grid across Stellar Mass and SFR](figures/fig_pixel_flow_grid_256.png)
 
 ---
 
-## Two Published Model Patterns & Honest Current Status
+## Published Model Patterns & Honest Current Status
 
-`GalaxyFlow256` provides **two model variants** trained with 256×256 Conditional Latent Flow Matching (`stabilityai/sd-vae-ft-mse` + **23.1M-param `LatentUNet32`**, `base_dim=128`, Heun 2nd-order CFG ODE sampler):
+`GalaxyFlow256` provides **three model variants** (led by our **Zero-VAE 256×256 Pixel-Space** flagship) for conditional 256×256 galaxy synthesis:
 
-| Pattern | Checkpoint / Script | Conditioning | Training Data | Status |
+| Pattern | Checkpoint / Script | Architecture & Conditioning | Training Data | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Optical-Only (Recommended)** | `galaxy_flow_256_optical.pt` ([`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)) | 4D `[log M*, log SFR, log sSFR, b/a]` | 4,509 crisp nearby Optical galaxies (SDSS DR17 + MaNGA DR17, **19,212 views**) | **Production-ready** — crisp grand-design spirals, barred disks, dust lanes, and ellipticals |
-| **2. Multi-Band Optical + JWST (Experimental)** | `galaxy_flow_256_multiband.pt` ([`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)) | 8D `[log M*, log SFR, log sSFR, b/a, z, Optical, JWST-SW, JWST-LW]` | 4,509 Optical + 1,735 4-field JWST NIRCam galaxies (CEERS, GOODS-S, PRIMER-COSMOS, PRIMER-UDS, **42,964 views**) | **Early PoC / Work in Progress** — band-switching works qualitatively, but non-Optical (JWST) visual fidelity is still far behind Optical |
+| **1. Zero-VAE Pixel-Space Optical (Flagship)** | `galaxy_pixel_flow_256.pt` ([`src/pixel_flow_256.py`](src/pixel_flow_256.py), [`scripts/10_train_zero_vae_pixel_flow_256.py`](scripts/10_train_zero_vae_pixel_flow_256.py)) | **Zero-VAE** lossless 4×4 `PixelUnshuffle` U-Net (`22.3M`, Simple Diffusion `shift=3.0` + Sobel edge loss), **5D** `[log M*, log SFR, log sSFR, b/a, C=R90/R50]` | **3,800** strictly-cleaned nearby SDSS DR17 + Legacy DR10/DR9 galaxies (filtered from 14,000 candidates; zero purple tiles/outliers; 8× on-the-fly dihedral) | **Best Texture & Realism** — eliminates VAE smoothing; preserves crisp dust lanes, pinpoint HII knots, and natural telescope grain |
+| **2. Latent Optical-Only** | `galaxy_flow_256_optical.pt` ([`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)) | `sd-vae-ft-mse` + `23.1M` `LatentUNet32`, 4D `[log M*, log SFR, log sSFR, b/a]` | 4,509 nearby Optical galaxies (SDSS + MaNGA, 19,212 views) | **Production-ready** — fast sampling & smooth grand-design spirals |
+| **3. Multi-Band Optical + JWST (Experimental)** | `galaxy_flow_256_multiband.pt` ([`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)) | `sd-vae-ft-mse` + `23.1M` `LatentUNet32`, 8D `[..., z, Optical, JWST-SW, JWST-LW]` | 4,509 Optical + 1,735 4-field JWST galaxies (42,964 views) | **Early PoC / WIP** — band-switching works qualitatively, but non-Optical (JWST) fidelity still trails Optical |
 
-### Pattern 1: Dedicated Optical-Only Model (SDSS DR17 + MaNGA DR17)
+### Pattern 1: Zero-VAE 256×256 Pixel-Space Flow Matching (Flagship)
 
-![Real vs Generated 256x256 Optical galaxies at identical physical observables](figures/fig_real_vs_generated_256.png)
+![Real vs Generated 256x256 Zero-VAE Pixel-Space Optical galaxies at identical physical observables](figures/fig_real_vs_generated_256.png)
 
 ### Pattern 2: Multi-Band Optical + JWST NIRCam Extension (Experimental / WIP)
 
@@ -87,5 +88,8 @@ uv run python scripts/03_sample_galaxies.py --log-mstar 10.6 --log-sfr 0.5 --ba 
 | [`scripts/05_train_multiband_flow_256.py`](scripts/05_train_multiband_flow_256.py) | v1 13M-param Optical + CEERS multi-band Latent Flow trainer |
 | [`scripts/06_fetch_jwst_multifield.py`](scripts/06_fetch_jwst_multifield.py) | 4-field JWST NIRCam (CEERS + GOODS-S + PRIMER-COSMOS + PRIMER-UDS) high-SNR (≥30) extractor |
 | [`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py) | 23.1M-param multi-band (Optical + 4-field JWST) trainer (42,964 views) |
-| [`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py) | **Primary 23.1M-param Optical-only trainer** (4,509 galaxies, 19,212 views, 4D conditioning) |
+| [`src/pixel_flow_256.py`](src/pixel_flow_256.py) | **Zero-VAE** `PixelFlowUNet256` + `ZeroVAEPixelFlow256` (lossless 4×4 `PixelUnshuffle`, `shift=3.0`, Sobel edge loss) |
+| [`scripts/09_fetch_sdss_12k_clean.py`](scripts/09_fetch_sdss_12k_clean.py) | 14,000-candidate SDSS DR17 + DR10 strict zero-purple / zero-outlier fetcher with concentration $C=R_{90}/R_{50}$ |
+| [`scripts/10_train_zero_vae_pixel_flow_256.py`](scripts/10_train_zero_vae_pixel_flow_256.py) | **Flagship Zero-VAE 256×256 Pixel-Space Flow Matching trainer** |
+| [`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py) | 23.1M-param Latent Optical-only trainer (4,509 galaxies, 19,212 views, 4D conditioning) |
 | [`figures/`](figures/) | Verification plots: `fig_multiband_comparison_256.png`, `fig_real_vs_generated_jwst_256.png`, `fig_real_vs_generated_256.png`, `fig_diffusion_grid_mstar_sfr.png/.pdf` |

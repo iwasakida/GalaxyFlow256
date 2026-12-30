@@ -6,22 +6,23 @@
 
 > [**MergerTreeInfoLimit**](https://github.com/iwasakida/MergerTreeInfoLimit) における条件付き Tree-GNN マージャーツリーの銀河画像可視化モジュールとして構築・分離したリポジトリです。
 
-![星質量と星形成率に対する 256x256 Optical専用 23.1M 条件付き生成銀河グリッド](figures/fig_diffusion_grid_mstar_sfr.png)
+![Zero-VAE 256x256 ピクセル空間 Flow Matching による星質量・星形成率 5x5 生成グリッド](figures/fig_pixel_flow_grid_256.png)
 
 ---
 
-## 公開している2パターンのモデルと現状の評価
+## 公開しているモデル構成と現状の評価
 
-`GalaxyFlow256` では、事前学習済み `stabilityai/sd-vae-ft-mse` の潜在空間（`32×32×4`）上で **23.1M パラメータ `LatentUNet32`（`base_dim=128`）** を学習した **2パターンのモデル** を公開しています。
+`GalaxyFlow256` では、**VAE を一切使わない Zero-VAE ピクセル空間モデル（フラッグシップ）**を中心に、以下の構成を公開しています。
 
-| パターン | モデル / スクリプト | 条件ベクトル | 学習データ | 現状の完成度 |
+| パターン | モデル / スクリプト | アーキテクチャ・条件ベクトル | 学習データ | 現状の完成度 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Optical 専用モデル（推奨）** | `galaxy_flow_256_optical.pt`（[`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)） | 4次元 `[log M*, log SFR, log sSFR, b/a]` | 近傍可視光 4,509 銀河（SDSS DR17 + MaNGA DR17、**19,212 ビュー**） | **実用レベル** — 渦巻腕・棒構造・ダストレーン・楕円銀河を高精細に生成 |
-| **2. Optical＋JWST マルチバンド版（実験段階）** | `galaxy_flow_256_multiband.pt`（[`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)） | 8次元 `[log M*, log SFR, log sSFR, b/a, z, Optical, JWST-SW, JWST-LW]` | Optical 4,509 銀河 ＋ 4フィールド JWST 1,735 銀河（**42,964 ビュー**） | **実験段階（WIP）** — バンド切替の概念実証は確認できたが、**Optical 以外の精度はまだまだ課題あり** |
+| **1. Zero-VAE ピクセル空間 Optical（主力）** | `galaxy_pixel_flow_256.pt`（[`src/pixel_flow_256.py`](src/pixel_flow_256.py) / [`scripts/10_train_zero_vae_pixel_flow_256.py`](scripts/10_train_zero_vae_pixel_flow_256.py)） | **VAE 不使用**・完全可逆 4×4 `PixelUnshuffle` U-Net（22.3M、Simple Diffusion `shift=3.0` ＋ Sobel 鮮鋭化損失）、**5次元** `[log M*, log SFR, log sSFR, b/a, C=R90/R50]` | 14,000 候補から紫欠損・外れ値・背景星を厳格除外した **3,800 超クリーン近傍銀河**（オンザフライ 8 ビュー拡張） | **最高質感・自然さ** — VAE のボケを排除し、ダストレーン・点状 HII 領域・望遠鏡の微細粒状感を忠実に再現 |
+| **2. Latent Optical 専用** | `galaxy_flow_256_optical.pt`（[`scripts/08_train_optical_23m_hq.py`](scripts/08_train_optical_23m_hq.py)） | `sd-vae-ft-mse` ＋ 23.1M `LatentUNet32`、4次元 `[log M*, log SFR, log sSFR, b/a]` | 近傍可視光 4,509 銀河（SDSS + MaNGA、19,212 ビュー） | **実用レベル** — 高速サンプリングで滑らかな渦巻銀河を生成 |
+| **3. Optical＋JWST マルチバンド版（実験段階）** | `galaxy_flow_256_multiband.pt`（[`scripts/07_train_v2_23m_multiband.py`](scripts/07_train_v2_23m_multiband.py)） | `sd-vae-ft-mse` ＋ 23.1M `LatentUNet32`、8次元 `[..., z, Optical, JWST-SW, JWST-LW]` | Optical 4,509 銀河 ＋ 4フィールド JWST 1,735 銀河（42,964 ビュー） | **実験段階（WIP）** — バンド切替の概念実証は確認できたが、**Optical 以外の精度はまだまだ課題あり** |
 
-### パターン 1：可視光 Optical 専用モデル（SDSS DR17 + MaNGA DR17）
+### パターン 1：Zero-VAE 256×256 ピクセル空間 Flow Matching（主力）
 
-![同一物理量における実SDSS+DR10銀河と256x256 Optical専用生成銀河の直接比較](figures/fig_real_vs_generated_256.png)
+![同一物理量における実SDSS+DR10銀河と256x256 Zero-VAE生成銀河の直接比較](figures/fig_real_vs_generated_256.png)
 
 ### パターン 2：Optical＋JWST NIRCam マルチバンド拡張（実験段階・課題あり）
 
